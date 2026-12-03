@@ -1,11 +1,13 @@
-# Servigo — Fase 1 (Profile + ServiceCategory)
+# Servigo
 
-API RESTful en Spring Boot con **arquitectura hexagonal** (`domain` / `application` / `infrastructure`), **autenticación JWT** y **cache con Redis**, construida como primera fase del proyecto final de Programación V (Servigo: marketplace de servicios tipo Rappi).
+API RESTful en Spring Boot con **arquitectura hexagonal** (`domain` / `application` / `infrastructure`), **autenticación JWT** y **cache con Redis**, construida para el proyecto final de Programación V (Servigo: marketplace de servicios tipo Rappi).
 
-Esta fase cubre las dos únicas entidades sin dependencias cruzadas necesarias para levantar la arquitectura completa:
+Avance de los 15 requerimientos funcionales:
 
-- **Profile** — perfiles de usuario (`client`/`provider`), con registro y login JWT (RF01, RF02 del documento de requerimientos).
-- **ServiceCategory** — catálogo de categorías de servicio, CRUD con cache en Redis (`@Cacheable`/`@CacheEvict`).
+- **Profile**: registro y login JWT (RF01, RF02).
+- **ServiceCategory**: catálogo de categorías con CRUD y cache en Redis (`@Cacheable`/`@CacheEvict`). Las categorías son una tabla, no un ENUM.
+- **ServiceOffering**: servicios con planes y horarios anidados; publicar, catálogo con filtros, búsqueda en el mapa, detalle y edición (RF03-RF07).
+- Pendientes: disponibilidad y solicitudes (RF08-RF11), chat (RF12-RF13) y trayecto en vivo (RF14-RF15).
 
 ## Arquitectura
 
@@ -93,6 +95,25 @@ La app queda en `http://localhost:8083`.
 
 Exchange `servigo.exchange` → cola `servigo.categorias.creacion` (routing key `categorias.creacion`). El consumer reintenta 3 veces y luego descarta el mensaje (p. ej. nombre duplicado).
 
+### Servicios (`/api/v1/servicios`) — RF03 a RF07
+
+| RF | Método | Ruta | Acceso | Descripción |
+|---|---|---|---|---|
+| RF03 | POST | `/` | Solo `PROVIDER` | Publica un servicio con precio (COP), categoría, modalidad, ubicación, duración, y opcionalmente `plans[]` y `schedules[]` |
+| RF04 | GET | `/?q=&categoryId=&mode=&minPrice=&maxPrice=&city=&page=&size=` | Público | Catálogo de servicios activos, paginado (máx. 50 por página), del más reciente al más antiguo |
+| RF05 | GET | `/cercanos?lat=&lng=&radiusKm=` | Público | Servicios activos a máximo `radiusKm` (1-50, por defecto 5), ordenados por distancia, con `distanceKm` |
+| RF06 | GET | `/{id}` | Público (activos) / dueño | Detalle con planes, horarios y proveedor (solo id y nombre, nunca correo ni teléfono) |
+| RF07 | PUT | `/{id}` | Dueño | Edita el servicio, sus planes y horarios, o lo desactiva con `"active": false` |
+
+Reglas que aplica `ServiceOfferingService`:
+
+- Solo un `PROVIDER` publica, y solo el dueño edita (`403` en otro caso). La categoría debe existir y estar activa (`404`).
+- Horarios con `dayOfWeek` de 0 (domingo) a 6 (sábado), `startTime < endTime` y sin traslapes el mismo día; nombres de plan únicos sin distinguir mayúsculas (`400`).
+- Filtro de modalidad: un servicio `BOTH` aparece al buscar `IN_PERSON` y también `AT_HOME`.
+- Un servicio inactivo no sale en el catálogo ni en el mapa, y su detalle responde `404` a todos menos a su dueño (así no se revela que existe).
+- Al editar, `plans`/`schedules` omitidos se conservan y una lista vacía los elimina; `active` omitido conserva el estado. Los planes se emparejan por nombre, así que editar el precio de "Básico" conserva su id.
+- RF05 filtra primero por una caja de coordenadas en la base y después aplica el radio exacto con la fórmula de haversine.
+
 ## Spring Batch + Cron
 
 `CronService` (`adapters/in/cron`) dispara con `@Scheduled` dos jobs, cada uno como adaptador de entrada que delega en un caso de uso de `application`:
@@ -108,9 +129,9 @@ Los jobs no corren al arrancar (`spring.batch.job.enabled=false`) y las tablas `
 mvn verify
 ```
 
-Pruebas unitarias con JUnit 5 + Mockito (servicios, adaptadores, batch, cron, mensajería) y `@WebMvcTest` con Spring Security para los controllers; no necesitan PostgreSQL, Redis ni RabbitMQ. JaCoCo genera el reporte en `target/site/jacoco/index.html` y `verify` falla si la cobertura de instrucciones baja del 80 % (excluye `config`, `dto`, `entities`, modelos y enums).
+Pruebas unitarias con JUnit 5 + Mockito (servicios, adaptadores, batch, cron, mensajería) y `@WebMvcTest` con Spring Security para los controllers. El adaptador de servicios se prueba con `@DataJpaTest` sobre H2 en memoria (filtros del catálogo, búsqueda por caja y sincronización de planes contra Hibernate real). Ninguna prueba necesita PostgreSQL, Redis ni RabbitMQ. JaCoCo genera el reporte en `target/site/jacoco/index.html` y `verify` falla si la cobertura de instrucciones baja del 80 % (excluye `config`, `dto`, `entities`, modelos y enums).
 
-Códigos de respuesta: `200/201` éxito · `400` validación · `401` credenciales inválidas · `403` sin permiso/rol/token · `404` no existe · `409` conflicto (correo o nombre duplicado).
+Códigos de respuesta: `200/201` éxito · `400` validación · `401` credenciales inválidas · `403` sin permiso/rol/token o no es el dueño · `404` no existe · `409` conflicto (correo o nombre duplicado). Los parámetros con tipo inválido (`?mode=FOO`), faltantes o un JSON mal formado responden `400`, no `500`.
 
 ## Roles y permisos
 

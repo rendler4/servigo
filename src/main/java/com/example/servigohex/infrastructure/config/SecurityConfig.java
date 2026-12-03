@@ -36,6 +36,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/categorias/**").permitAll()
                         .requestMatchers("/api/v1/categorias/**").authenticated()
 
+                        // Servicios: catálogo, mapa y detalle públicos; publicar/editar autenticado (+ @PreAuthorize)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/servicios/**").permitAll()
+                        .requestMatchers("/api/v1/servicios/**").authenticated()
+
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

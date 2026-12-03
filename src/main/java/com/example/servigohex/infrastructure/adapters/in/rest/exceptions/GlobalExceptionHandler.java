@@ -1,6 +1,8 @@
 package com.example.servigohex.infrastructure.adapters.in.rest.exceptions;
 
+import com.example.servigohex.domain.exceptions.BusinessValidationException;
 import com.example.servigohex.domain.exceptions.DuplicateCategoryNameException;
+import com.example.servigohex.domain.exceptions.ForbiddenOperationException;
 import com.example.servigohex.domain.exceptions.DuplicateEmailException;
 import com.example.servigohex.domain.exceptions.InvalidCredentialsException;
 import com.example.servigohex.domain.exceptions.ResourceNotFoundException;
@@ -10,7 +12,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -42,6 +47,44 @@ public class GlobalExceptionHandler {
                 .path(request.getRequestURI())
                 .build();
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+    }
+
+    @ExceptionHandler(ForbiddenOperationException.class)
+    public ResponseEntity<ApiError> handleForbiddenOperation(ForbiddenOperationException ex, HttpServletRequest request) {
+        return build(HttpStatus.FORBIDDEN, "FORBIDDEN_OPERATION", ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(BusinessValidationException.class)
+    public ResponseEntity<ApiError> handleBusinessValidation(BusinessValidationException ex, HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", ex.getMessage(), request);
+    }
+
+    // Parámetros con tipo inválido (?mode=FOO, ?lat=abc), faltantes o cuerpo JSON mal formado -> 400, no 500.
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
+    public ResponseEntity<ApiError> handleBadParameter(Exception ex, HttpServletRequest request) {
+        String parametro = ex instanceof MethodArgumentTypeMismatchException mismatch
+                ? mismatch.getName()
+                : ((MissingServletRequestParameterException) ex).getParameterName();
+        return build(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                "Parámetro inválido o faltante: " + parametro, request);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiError> handleUnreadableBody(HttpMessageNotReadableException ex, HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                "El cuerpo de la petición no es un JSON válido o tiene valores con formato incorrecto", request);
+    }
+
+    private static ResponseEntity<ApiError> build(HttpStatus status, String error, String message,
+                                                  HttpServletRequest request) {
+        ApiError body = ApiError.builder()
+                .timestamp(Instant.now())
+                .status(status.value())
+                .error(error)
+                .message(message)
+                .path(request.getRequestURI())
+                .build();
+        return ResponseEntity.status(status).body(body);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
