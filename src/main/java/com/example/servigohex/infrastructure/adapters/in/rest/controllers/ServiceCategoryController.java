@@ -7,6 +7,7 @@ import com.example.servigohex.infrastructure.adapters.in.rest.dto.ServiceCategor
 import com.example.servigohex.infrastructure.adapters.in.rest.mappers.ServiceCategoryMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -28,6 +29,7 @@ public class ServiceCategoryController {
     }
 
     @GetMapping
+    @SecurityRequirements
     @Operation(summary = "Listar categorías activas", description = "Lista cacheada en Redis bajo la key 'categorias::activas'")
     @ApiResponse(responseCode = "200", description = "Lista obtenida exitosamente")
     public ResponseEntity<List<ServiceCategoryResponse>> listar() {
@@ -38,6 +40,7 @@ public class ServiceCategoryController {
     }
 
     @GetMapping("/{id}")
+    @SecurityRequirements
     @Operation(summary = "Buscar categoría por id")
     @ApiResponse(responseCode = "200", description = "Categoría encontrada")
     @ApiResponse(responseCode = "404", description = "No existe una categoría con ese id")

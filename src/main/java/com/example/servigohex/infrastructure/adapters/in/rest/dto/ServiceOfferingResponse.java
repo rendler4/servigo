@@ -2,6 +2,7 @@ package com.example.servigohex.infrastructure.adapters.in.rest.dto;
 
 import com.example.servigohex.domain.enums.ServiceMode;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -45,6 +46,9 @@ public class ServiceOfferingResponse {
     public record Plan(Long id, String name, String description, BigDecimal price) {
     }
 
-    public record Schedule(Long id, Integer dayOfWeek, LocalTime startTime, LocalTime endTime) {
+    public record Schedule(Long id,
+                           Integer dayOfWeek,
+                           @Schema(type = "string", format = "time", example = "08:00:00") LocalTime startTime,
+                           @Schema(type = "string", format = "time", example = "17:00:00") LocalTime endTime) {
     }
 }

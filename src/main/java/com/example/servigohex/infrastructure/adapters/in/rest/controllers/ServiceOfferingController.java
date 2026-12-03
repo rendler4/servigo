@@ -10,6 +10,7 @@ import com.example.servigohex.infrastructure.adapters.in.rest.dto.ServiceOfferin
 import com.example.servigohex.infrastructure.adapters.in.rest.mappers.ServiceOfferingRestMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -48,6 +49,7 @@ public class ServiceOfferingController {
     }
 
     @GetMapping
+    @SecurityRequirements
     @Operation(summary = "RF04 - Buscar en el catálogo de servicios activos",
             description = "Filtros opcionales: texto (título o descripción), categoría, modalidad (BOTH aparece en "
                     + "IN_PERSON y AT_HOME), rango de precio y ciudad. Ordenado del más reciente al más antiguo")
@@ -70,6 +72,7 @@ public class ServiceOfferingController {
     }
 
     @GetMapping("/cercanos")
+    @SecurityRequirements
     @Operation(summary = "RF05 - Buscar servicios cercanos en el mapa",
             description = "Servicios activos a máximo radiusKm (hasta 50) del punto, ordenados por distancia")
     @ApiResponse(responseCode = "200", description = "Servicios cercanos con su distancia en km")
@@ -85,7 +88,8 @@ public class ServiceOfferingController {
 
     @GetMapping("/{id}")
     @Operation(summary = "RF06 - Detalle de un servicio",
-            description = "Incluye planes, horarios y proveedor. Un servicio inactivo solo lo ve su dueño")
+            description = "Público para servicios activos. El token es opcional: solo hace falta para que el "
+                    + "dueño vea su servicio inactivo. Incluye planes, horarios y proveedor")
     @ApiResponse(responseCode = "200", description = "Servicio encontrado")
     @ApiResponse(responseCode = "404", description = "No existe, o está inactivo y quien consulta no es el dueño")
     public ResponseEntity<ServiceOfferingResponse> detalle(@PathVariable Long id, Authentication authentication) {

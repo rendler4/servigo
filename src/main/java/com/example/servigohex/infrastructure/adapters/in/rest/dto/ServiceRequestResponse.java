@@ -1,6 +1,7 @@
 package com.example.servigohex.infrastructure.adapters.in.rest.dto;
 
 import com.example.servigohex.domain.enums.RequestStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -25,7 +26,9 @@ public class ServiceRequestResponse {
     private Long providerId;
     private String providerName;
     private LocalDate requestedDate;
+    @Schema(type = "string", format = "time", example = "09:00:00")
     private LocalTime requestedTime;
+    @Schema(type = "string", format = "time", example = "10:30:00", description = "Hora de inicio + duración del servicio")
     private LocalTime endTime;
     private Integer durationMinutes;
     private String message;

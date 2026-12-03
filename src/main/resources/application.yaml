@@ -57,17 +57,7 @@ springdoc:
       enabled: true
   api-docs:
     path: /v3/api-docs
-  version: 1.0.0
-  info:
-    title: API Servigo
-    description: Fase 1 - Profile (auth JWT) y ServiceCategory (catalogo con cache Redis).
-    version: 1.0.0
-    contact:
-      name: Andres Reyes
-      email: andres.reyes@dropi.co
-    license:
-      name: Apache 2.0
-      url: http://springdoc.org
+  # Título, descripción y seguridad del documento: ver OpenApiConfig.
 
 app:
   security:

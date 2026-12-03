@@ -9,6 +9,7 @@ import com.example.servigohex.infrastructure.adapters.in.rest.dto.TokenResponse;
 import com.example.servigohex.infrastructure.adapters.in.rest.mappers.ProfileMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/auth")
 @Tag(name = "Autenticación", description = "Registro y login de perfiles (clientes y proveedores)")
+@SecurityRequirements // públicos: no requieren token
 public class AuthController {
 
     private final AuthUseCase authUseCase;
