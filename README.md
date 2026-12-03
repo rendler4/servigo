@@ -2,12 +2,12 @@
 
 API RESTful en Spring Boot con **arquitectura hexagonal** (`domain` / `application` / `infrastructure`), **autenticación JWT** y **cache con Redis**, construida para el proyecto final de Programación V (Servigo: marketplace de servicios tipo Rappi).
 
-Avance de los 15 requerimientos funcionales:
+Cubre **10 requerimientos funcionales** (detalle, alcance y lo que quedó fuera en [docs/servigo_proyecto_final.md](docs/servigo_proyecto_final.md)):
 
 - **Profile**: registro y login JWT (RF01, RF02).
-- **ServiceCategory**: catálogo de categorías con CRUD y cache en Redis (`@Cacheable`/`@CacheEvict`). Las categorías son una tabla, no un ENUM.
 - **ServiceOffering**: servicios con planes y horarios anidados; publicar, catálogo con filtros, búsqueda en el mapa, detalle y edición (RF03-RF07).
-- Pendientes: disponibilidad y solicitudes (RF08-RF11), chat (RF12-RF13) y trayecto en vivo (RF14-RF15).
+- **ServiceRequest**: agendar citas dentro del horario real del proveedor y sin cruces, listar mis solicitudes y aceptar, rechazar o completar (RF09-RF11).
+- **ServiceCategory** (apoyo): catálogo de categorías con CRUD, cache en Redis y creación asíncrona vía RabbitMQ. Las categorías son una tabla, no un ENUM.
 
 ## Arquitectura
 
@@ -113,6 +113,21 @@ Reglas que aplica `ServiceOfferingService`:
 - Un servicio inactivo no sale en el catálogo ni en el mapa, y su detalle responde `404` a todos menos a su dueño (así no se revela que existe).
 - Al editar, `plans`/`schedules` omitidos se conservan y una lista vacía los elimina; `active` omitido conserva el estado. Los planes se emparejan por nombre, así que editar el precio de "Básico" conserva su id.
 - RF05 filtra primero por una caja de coordenadas en la base y después aplica el radio exacto con la fórmula de haversine.
+
+### Solicitudes (`/api/v1/solicitudes`) — RF09 a RF11
+
+| RF | Método | Ruta | Acceso | Descripción |
+|---|---|---|---|---|
+| RF09 | POST | `/` | Solo `CLIENT` | Agenda una cita (`serviceId`, `requestedDate`, `requestedTime`, `message`); queda `PENDING` |
+| RF10 | GET | `/mias?status=` | Autenticado | El cliente ve las que hizo y el proveedor las que recibió, de la cita más reciente a la más antigua |
+| RF11 | PATCH | `/{id}/estado` | Proveedor de la solicitud | `{"status": "ACCEPTED" \| "REJECTED" \| "COMPLETED"}` |
+
+Reglas que aplica `ServiceRequestService`:
+
+- La duración y el proveedor se copian del servicio. La cita debe ser futura (hora de Colombia, `app.zona-horaria`) y caber completa en un horario de ese día (`400`).
+- Dos citas aceptadas del mismo proveedor no pueden cruzarse en `[inicio, inicio + duración)`: se verifica al agendar y otra vez al aceptar (`409`). Las pendientes no ocupan agenda.
+- Al aceptar, la agenda del proveedor se bloquea con `SELECT ... FOR UPDATE` dentro de la transacción, para que dos aceptaciones simultáneas no pasen ambas la verificación.
+- Transiciones válidas: `PENDING → ACCEPTED | REJECTED` y `ACCEPTED → COMPLETED` (`409` en otro caso); al completar se guarda `completedAt`.
 
 ## Spring Batch + Cron
 

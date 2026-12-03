@@ -5,7 +5,9 @@ import com.example.servigohex.domain.exceptions.DuplicateCategoryNameException;
 import com.example.servigohex.domain.exceptions.ForbiddenOperationException;
 import com.example.servigohex.domain.exceptions.DuplicateEmailException;
 import com.example.servigohex.domain.exceptions.InvalidCredentialsException;
+import com.example.servigohex.domain.exceptions.InvalidRequestStateException;
 import com.example.servigohex.domain.exceptions.ResourceNotFoundException;
+import com.example.servigohex.domain.exceptions.ScheduleConflictException;
 import com.example.servigohex.infrastructure.adapters.in.rest.dto.ApiError;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -99,7 +101,8 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
-    @ExceptionHandler({DuplicateEmailException.class, DuplicateCategoryNameException.class})
+    @ExceptionHandler({DuplicateEmailException.class, DuplicateCategoryNameException.class,
+            InvalidRequestStateException.class, ScheduleConflictException.class})
     public ResponseEntity<ApiError> handleConflict(RuntimeException ex, HttpServletRequest request) {
         ApiError error = ApiError.builder()
                 .timestamp(Instant.now())
